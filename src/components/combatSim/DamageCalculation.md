@@ -1,3 +1,8 @@
+---
+type: note
+updated: 2026-12-08
+---
+
 COMPLETE REFERENCE GUIDE FOR THE DAMAGE CALCULATION (WORK IN PROGRESS)
 
 Damage Calculation Flowchart

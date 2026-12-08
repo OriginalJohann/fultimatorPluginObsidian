@@ -1,3 +1,8 @@
+---
+type: note
+updated: 2024-06-24
+---
+
 # Fultimator Character Model Documentation
 
 ## Fields

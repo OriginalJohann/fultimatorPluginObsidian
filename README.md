@@ -1,5 +1,13 @@
+---
+type: note
+updated: 2025-11-19
+tags: [obsidian, typescript]
+---
+
 ![alt text](https://github.com/fultimator/fultimator/blob/main/public/fultimatorlogo.webp)
 # Fultimator
+
+Part of the **flosDevBox** hub repo: [github.com/OriginalJohann/flosDevBox](https://github.com/OriginalJohann/flosDevBox)
 
 ## Introduction
 

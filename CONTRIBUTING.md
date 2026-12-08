@@ -1,3 +1,8 @@
+---
+type: note
+updated: 2025-11-19
+---
+
 # Fultimator
 
 ## Introduction
