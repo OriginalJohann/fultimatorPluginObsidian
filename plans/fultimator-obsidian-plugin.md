@@ -1,3 +1,8 @@
+---
+type: plan
+updated: 2026-12-08
+---
+
 # Plan: Fultimator → Obsidian Plugin (Release 1)
 
 > **Status:** Agreed design (grill-session, 19.10.2026). This document is the single
@@ -6,6 +11,88 @@
 > **Source spec:** `INSTRUCTIONS.md` · **Test vault:** `./flosFabUBox` ·
 > **Reference code:** `fultimator-fork` (clone of
 > `github.com/OriginalJohann/fultimatorPluginObsidian`, 818 commits, read-only reference)
+
+---
+
+## 0. Current Status / Next Session (19.10.2026, 17:49)
+
+> **Blocked here — resume next session from this section.**
+
+### Done (this session)
+- **Designer: Rank/Species dropdowns + scroll fix (25.10.2026).**
+  - `Rank` and `Species` in the Basics section are now `<select>` dropdowns
+    (were free-text inputs). Values: `RANKS` (Soldier / Elite /
+    Champion(1)…(5), **R1-capped** — Champion(6)/Companion/Group vehicle
+    intentionally not exposed; `sp.ts` still recognises them for import parity)
+    and `SPECIES` (web-app list: Beast, Construct, Demon, Elemental, Monster,
+    Plant, Undead, Humanoid, Variant Humanoid) in `core/model.ts`.
+  - **Scroll:** `.fu-designer` root is now the scroll container
+    (`height: 100%; overflow-y: auto`) — long statblocks scroll inside the leaf,
+    so melee/ranged/spells sections are reachable.
+  - **"+ Add attack"** now seeds a default name (`Attack N`) + an empty attack
+    detail row, so the new entry is immediately visible/editable (was a blank
+    shell that appeared "dead").
+  - Docs: dropdown + scroll decision recorded in §10.1.
+  - Verified: `tsc -noEmit -skipLibCheck` clean; `vitest run` **35/35**;
+    `npm run build` green.
+- **Settings tab crash fixed (Obsidian 1.13+/1.14.x).** Root cause: plugins must
+  extend `PluginSettingTab` (not raw `SettingTab`); `PluginSettingTab(app, plugin)`
+  resolves `this.setting` (the modal) internally, so `SettingTab.update()` →
+  `this.setting.refreshSearch()` no longer throws. Fixed in
+  `plugin/src/plugin/setting-tab.ts` (`extends PluginSettingTab` + `super(app, plugin)`).
+  Verified via `scratchpad/smoke-setting-tab.js` (setting-tab checks all PASS).
+- **Ribbon button added** (`plugin/src/main.ts`): `addRibbonIcon("swords", "Fultimator", …)`
+  → `openDesigner()` opens/focuses the `fultimator-designer` leaf (left sidebar,
+  right-side fallback). Verified via `scratchpad/smoke-setting-tab.js` (ribbon checks
+  all PASS, 12/12 total).
+- `README.md` updated (§5 "Designer öffnen" + troubleshooting row → ribbon button).
+- Fresh `main.js`/`main.css` built and copied to
+  `flosFabUBox-Test/.obsidian/plugins/fultimator/`.
+
+### ✅ RESOLVED: Designer UI buttons were dead (Svelte 4/5 syntax mix)
+**Symptom (was reported):** the Designer view opened (ribbon button works) but
+**none of the buttons worked** (New / Open / Save / Duplicate / SP-Panel / section
+"Add" / `×` delete) with **no console output** on click.
+
+**Root cause (confirmed):** `plugin/src/ui/designer/Designer.svelte` (and
+`Affinities.svelte`) were written with **Svelte 5** callback-prop syntax
+(`onclick={fn}`) while the project uses **Svelte 4.2.20**
+(`package.json` `"svelte": "^4.2.0"`, built via `esbuild-svelte`). Under Svelte 4,
+`onclick={doNew}` is **not** a recognised event directive — the compiler emits it as
+an **inert HTML attribute** (`el.setAttribute("onclick", fn)`) instead of an event
+listener, so the buttons do nothing with zero console output. The `on:input` /
+`on:change` directives were already Svelte 4 style (correct).
+
+**Fix applied (Svelte 4 normalisation):**
+- `plugin/src/ui/designer/Designer.svelte` — 12 × `onclick={…}` → `on:click={…}`.
+- `plugin/src/ui/designer/Affinities.svelte` — 1 × `onclick={…}` → `on:click={…}`.
+- `plugin/src/ui/designer/SpPanel.svelte` — no event handlers (only `$:` reactivity);
+  unchanged.
+- No other Svelte-5-only syntax remained (checked: no bare `oninput=`/`onchange=`).
+
+**Verification (compile level — `scratchpad/debug-main.js`, non-minified):**
+- Before: `attr(button0, "onclick", ctx[7])` (inert). After: `listen(button0, "click", ctx[7])`
+  → a **real event listener**. `doNew`/`doOpen`/`doSave`/`doDuplicate` all now wired
+  via `listen(…)` in the fragment `dispose` array.
+- Production `main.js`: 0 × inert `"onclick"`, 13 × `"click"` listeners.
+- `tsc -noEmit -skipLibCheck` → clean (exit 0).
+- `scratchpad/smoke-setting-tab.js` → **12/12 PASS** (no regression).
+- `vitest run` → **27/27 PASS**.
+- Rebuilt `main.js`/`main.css` and copied to
+  `flosFabUBox-Test/.obsidian/plugins/fultimator/`.
+
+**Remaining (user):** reload the plugin in Obsidian (Ctrl+P → "Reload app") and test
+the full loop in `flosFabUBox` (T12): New → type name → Save → file appears in
+`6. Bestiary` → Open → edit → Save, plus the SP-Panel and section Add/delete buttons.
+
+### Files
+- **Edited (done):** `plugin/src/main.ts`, `plugin/src/plugin/setting-tab.ts`,
+  `plugin/README.md`, `scratchpad/smoke-setting-tab.js`,
+  `plugin/src/ui/designer/Designer.svelte`, `plugin/src/ui/designer/Affinities.svelte`.
+- **Built/Copied:** `plugin/main.js`, `plugin/main.css`,
+  `flosFabUBox-Test/.obsidian/plugins/fultimator/*`.
+- **Scratch (temp):** `scratchpad/fix_onclick.py`, `scratchpad/dbg.mjs`,
+  `scratchpad/debug-main.js`.
 
 ---
 
@@ -41,7 +128,7 @@ Convert the Fultimator web app (React + Firebase, Fabula Ultima homebrew tool) i
 | Q6 | **Hybrid UI:** Release 1 form covers exactly the template fields; full original form in 1.x. |
 | Q7 | **Marker-based bidirectional editing.** Only files with `generator: fultimator` frontmatter are edited in place. Foreign files are read-only in the editor and **never overwritten** (hard invariant). |
 | Q8 | UI technology: **Svelte** (official Obsidian plugin template standard). |
-| Q9 | **Template is SOT; the model adapts to the template.** Refinements: immunities are expressed via affinity values (RS/VU/AB/IM); armor maps to flat `DEF`/`MDEF`; `spCost` moves to frontmatter (template extension); `raregear` dropped; `sheild` dropped (dead field, verified in source). |
+| Q9 | **Template is SOT; the model adapts to the template.** Refinements: immunities are expressed via affinity values (RS/VU/AB/IM); `DEF`/`MDEF` are derived from `DEX`/`WLP` + the SP-perk bonus (`extraDef`/`extraMDef`); `spCost` moves to frontmatter (template extension); `raregear` dropped; `sheild` dropped (dead field, verified in source). |
 | Q10 | **Two-track editor → simplified:** structured subfields are kept in the model and serialized as a **reversible `~`-encoding** inside `desc`/`name` lines (deterministic round-trip, no JSON block needed). See §5. |
 | Q11 | **JSON import = Fultimator `TypeNpc` schema** with a conscious, one-time lossy transformation into the template-based model. Export = the `.md` file itself. No third JSON format. |
 | Q12 | **Lazy check** on file open (mtime/hash compare, merge preview on divergence). No file watcher. |
@@ -116,7 +203,7 @@ The model mirrors the template SOT **plus** the structured subfields the user ke
 | `description` | string | |
 | `traits` / `typicaltraits` | string | mutual exclusivity per template comment |
 | `DEX` `INS` `MIG` `WLP` | number | attributes |
-| `HP` `MP` `DEF` `MDEF` | number | `DEF`/`MDEF` are the armor projection (Q9) |
+| `HP` `MP` `DEF` `MDEF` | number | `DEF`/`MDEF` are derived: `DEF = DEX + extraDef`, `MDEF = WLP + extraMDef` (Q9) |
 | `initiative` | number? | optional |
 | `physical` `air` `bolt` `dark` `earth` `fire` `ice` `light` `poison` | `RS` \| `VU` `AB` \| `IM` \| ∅ | value set from `src/types/Misc.ts` enum (`rs`,`vu`,`ab`,`im`,`no`); **immunities live here** (Q9) |
 | `attacks-m[]` / `attacks-r[]` | `{name, desc}` | desc = `~`-encoding (§5) |
@@ -241,7 +328,7 @@ Behaviour in the designer:
 - **Mapping (conscious, one-time lossy):**
   - `name`, `lvl`→`level`, `species`, `rank`, `description`, `traits` → direct.
   - `attributes` → `DEX/INS/MIG/WLP`.
-  - `extra.hp`/`def`/`mDef` (with overrides) → `HP`/`DEF`/`MDEF`; `extra.init` → `initiative`.
+  - `extra.hp`/`def`/`mDef` (with overrides) → `HP`/`extraDef`/`extraMDef` (→ derived `DEF`/`MDEF`); `extra.init` → `initiative`.
   - `affinities` (keys incl. `wind` → **`air`** rename) values `rs/vu/ab/im/no`
     → uppercase `RS/VU/AB/IM`/empty.
   - `attacks[]`/`weaponattacks[]` → `attacks-m`/`attacks-r` with `~`-encoded `desc`
@@ -272,11 +359,21 @@ first save; template readable → else plugin disables itself with a clear notic
 ## 10. UI (Svelte)
 
 ### 10.1 Adversary Designer (ItemView)
-- Multi-tab form mirroring template sections: **Basics** (name, rank, level, species,
-  description, traits/typicaltraits), **Attributes & Defense** (DEX/INS/MIG/WLP,
-  derived HP/MP/DEF/MDEF/initiative), **Affinities** (9 keys × RS/VU/AB/IM/∅),
-  **Attacks** (melee/ranged lists), **Spells**, **Skills/Actions** (with `spCost`),
-  **Rules**.
+- Multi-tab form mirroring template sections: **Basics** (name, **rank**
+  (dropdown), level, **species** (dropdown), description, traits/typicaltraits),
+  **Attributes & Defense** (DEX/INS/MIG/WLP, derived HP/MP/DEF/MDEF/initiative),
+  **Affinities** (9 keys × RS/VU/AB/IM/∅), **Attacks** (melee/ranged lists),
+  **Spells**, **Skills/Actions** (with `spCost`), **Rules**.
+- **Rank/Species dropdowns (R1 scope):** *Rank* offers `Soldier, Elite,
+  Champion(1) … Champion(5)` only — `Champion(6)`, `Companion` and `Group
+  vehicle` are intentionally **not** exposed in R1 (the SP/HP/MP/Init logic in
+  `sp.ts` still recognises them, so imported values keep working). *Species*
+  offers the web-app list (Beast, Construct, Demon, Elemental, Monster, Plant,
+  Undead, Humanoid, Variant Humanoid). The values live in `core/model.ts`
+  (`RANKS`, `SPECIES`). Both are `<select>`s; foreign/imported values not in the
+  list are preserved by appending a hidden option, so round-trip is safe.
+- **Scroll:** the `.fu-designer` root is the scroll container
+  (`height: 100%; overflow-y: auto`) so long statblocks scroll inside the leaf.
 - Live derived panel: `sp_pool`, used SP, over-budget warning (§7).
 - Actions: *New*, *Open file*, *Save*, *Duplicate*, *Import JSON*.
 - Opening an existing marked file → lazy check (§6) before editing.

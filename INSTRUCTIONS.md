@@ -2,8 +2,10 @@
 
 ## 1. Role & Objective
 * **Goal:** Convert Fultimator (original: `https://github.com/fultimator/fultimator/tree/main`) into a fully functional Obsidian plugin.
-* **Target Repository:** Develop directly on the fork: `https://github.com/OriginalJohann/fultimatorPluginObsidian.git`.
-* **Test Environment:** Use the test vault `./flosFabUBox` for all local testing and validation.
+* **Target Repository:** Develop in `./plugin/` in this repository (remote:
+  `https://github.com/OriginalJohann/fultimatorPluginObsidian.git`). The directory
+  `./fultimator-fork/` is a read-only reference clone of the upstream fork.
+* **Test Environment:** Use the test vault `./flosFabUBox-Test` for all local testing and validation.
 
 ## 2. Communication & Documentation Standards
 * **User Communication:** Primary language for chat interface communication is **German**.
@@ -16,8 +18,8 @@
 * **Feature Parity:**
   * All original features and generator functionalities of Fultimator must remain functional using Obsidian as the native data backend.
 * **Theme & Template Compatibility:**
-  * Strict compatibility with the community theme located at `flosFabUBox/7. Blue` is mandatory.
-  * Conform strictly to existing templates provided in `flosFabUBox/7. Blue/1. Basics/Templates` when formatting generated Markdown output.
+  * Strict compatibility with the community theme located at `flosFabUBox-Test/7. Blue` is mandatory.
+  * Conform strictly to existing templates provided in `flosFabUBox-Test/7. Blue/1. Basics/Templates` when formatting generated Markdown output.
 
 ## 4. Execution Guidelines & KI Constraints
 * **Adherence to AGENTS.md:** Respect all workspace limits, planning steps (`./plans/`), execution logging (`./scratchpad/`), security rules, and stop conditions defined in `AGENTS.md`.

@@ -8,5 +8,5 @@ Paths resolve against THIS repo root.
 
 - **Communication Language:** German (user communication).
 - **Code comments & documentation:** English.
-- Write files in small parts using Heredocs (do not use Python for writing
-  files); always include the proper end flag.
+- Development happens in `plugin/`; `fultimator-fork/` is a read-only
+  reference (upstream fork, not to be modified); test vault is `flosFabUBox-Test/`.
