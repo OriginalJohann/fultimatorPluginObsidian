@@ -43,6 +43,37 @@ export function createAffinities(): Affinities {
 }
 
 /**
+ * Ranks offered in the designer dropdown (web-app order). R1 caps the list
+ * at Champion(5); `champion6`/`companion`/`groupvehicle` are intentionally
+ * not exposed, though the SP/HP/MP/Init logic in sp.ts still recognises
+ * them for import parity.
+ */
+export const RANKS = [
+	{ value: "soldier", label: "Soldier" },
+	{ value: "elite", label: "Elite" },
+	{ value: "champion1", label: "Champion(1)" },
+	{ value: "champion2", label: "Champion(2)" },
+	{ value: "champion3", label: "Champion(3)" },
+	{ value: "champion4", label: "Champion(4)" },
+	{ value: "champion5", label: "Champion(5)" },
+] as const;
+export type RankValue = (typeof RANKS)[number]["value"];
+
+/** Species offered in the designer dropdown (web-app list). */
+export const SPECIES = [
+	"Beast",
+	"Construct",
+	"Demon",
+	"Elemental",
+	"Monster",
+	"Plant",
+	"Undead",
+	"Humanoid",
+	"Variant Humanoid",
+] as const;
+export type SpeciesValue = (typeof SPECIES)[number];
+
+/**
  * Structured subfields for attacks (`attacks-m` / `attacks-r`),
  * kept from `NpcAttack` (plan §4.2). Serialized as the deterministic
  * `~`-encoding inside the `desc` line (plan §5.2, grammar in serialize.ts).
@@ -130,6 +161,24 @@ export interface Adversary {
 	INS: number;
 	MIG: number;
 	WLP: number;
+	/**
+	 * Precision (0–12), ported from the web app: it adds (precision − 5) to HP,
+	 * so a precision of 12 grants +7. In R1 this is the only damage/precision
+	 * lever the model carries (armor/shield/extra.* are dropped).
+	 */
+	precision: number;
+	/**
+	 * Fixed defensive bonus (SP perk) added on top of the attribute:
+	 * `DEF = DEX + extraDef` (plan §7). Not serialized – it is an input
+	 * whose derived result is the statblock's flat `DEF`.
+	 */
+	extraDef: number;
+	/**
+	 * Fixed magical-defence bonus (SP perk) added on top of the attribute:
+	 * `MDEF = WLP + extraMDef` (plan §7). Not serialized – it is an input
+	 * whose derived result is the statblock's flat `MDEF`.
+	 */
+	extraMDef: number;
 	HP: number;
 	MP: number;
 	DEF: number;
@@ -168,6 +217,9 @@ export function createAdversary(): Adversary {
 		INS: 0,
 		MIG: 0,
 		WLP: 0,
+		precision: 0,
+		extraDef: 0,
+		extraMDef: 0,
 		HP: 0,
 		MP: 0,
 		DEF: 0,

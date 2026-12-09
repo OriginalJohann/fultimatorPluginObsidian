@@ -63,10 +63,13 @@ describe("importNpc", () => {
 		expect((adversary.affinities as Record<string, unknown>).water).toBeUndefined();
 	});
 
-	it("folds armor into flat DEF/MDEF and reports it", () => {
+	it("drops armor; DEF/MDEF derived from DEX/WLP + extra bonus", () => {
 		const { adversary, report } = importNpc(sampleNpc);
-		expect(adversary.DEF).toBe(4);
-		expect(adversary.MDEF).toBe(2);
+		// The sample carries no extra.def/mDef → DEF = DEX (3), MDEF = WLP (5).
+		expect(adversary.extraDef).toBe(0);
+		expect(adversary.extraMDef).toBe(0);
+		expect(adversary.DEF).toBe(3);
+		expect(adversary.MDEF).toBe(5);
 		expect(report.dropped).toContain("armor structure");
 	});
 

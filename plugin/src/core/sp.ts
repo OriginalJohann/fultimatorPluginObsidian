@@ -170,7 +170,11 @@ function fromSpells(npc: Adversary): number {
 	return npc.spells.length / 2;
 }
 
-/** Derived HP preview (plan §7), adapted: no extra.hp / companion rank in R1. */
+/**
+ * Derived HP (plan §7), ported from the web app. The web app adds
+ * `extra.hp` and a companion-rank factor; both are dropped in R1. Precision
+ * is kept: it contributes (precision − 5) to HP (see `fromPrecision`).
+ */
 export function calcHP(npc: Adversary): number {
 	let hp = 2 * npc.level + 5 * npc.MIG;
 
@@ -182,7 +186,20 @@ export function calcHP(npc: Adversary): number {
 	if (npc.rank === "champion6") hp = hp * 6;
 	if (npc.rank === "groupvehicle") hp = hp * 1;
 
+	// Precision is added after the rank multiplier, exactly as in the web app.
+	hp += fromPrecision(npc);
+
 	return hp;
+}
+
+/**
+ * Precision bonus (ported from the web app's `extra.precision`): a precision
+ * of 5 is the neutral baseline, so the contribution is `precision − 5`
+ * (12 → +7, 0 → −5). Clamped at zero so a low precision never reduces HP.
+ */
+function fromPrecision(npc: Adversary): number {
+	const bonus = (npc.precision ?? 0) - 5;
+	return bonus > 0 ? bonus : 0;
 }
 
 /** Derived MP preview (plan §7), adapted: no extra.mp in R1. */
@@ -217,16 +234,21 @@ export function calcInit(npc: Adversary): number {
 }
 
 /**
- * Derived DEF preview (plan §7). In Release 1 armor/shield are dropped,
- * so DEF/MDEF are plain stored values; these previews return the stored
- * value, mirroring `extra.def`/`extra.mDef`-only computation.
+ * DEF = DEX + fixed bonus (SP perk), ported from the web app where
+ * `DEF = DEX + extra.def`. The bonus is the model's `extraDef` input; the
+ * statblock's flat `DEF` is this derived result.
  */
 export function calcDef(npc: Adversary): number {
-	return npc.DEF;
+	return npc.DEX + (npc.extraDef ?? 0);
 }
 
+/**
+ * MDEF = WLP + fixed bonus (SP perk), ported from the web app where
+ * `MDEF = WLP + extra.mDef`. The bonus is the model's `extraMDef` input;
+ * the statblock's flat `MDEF` is this derived result.
+ */
 export function calcMDef(npc: Adversary): number {
-	return npc.MDEF;
+	return npc.WLP + (npc.extraMDef ?? 0);
 }
 
 /**

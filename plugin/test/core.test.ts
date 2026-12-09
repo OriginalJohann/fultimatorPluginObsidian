@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { Adversary, createAdversary } from "../src/core/model";
+import { Adversary, createAdversary, RANKS, SPECIES } from "../src/core/model";
 import { parseTemplate } from "../src/core/template";
 import { serialize, yamlQuote } from "../src/core/serialize";
 import {
@@ -20,6 +20,8 @@ import {
 	calcUsedSkills,
 	calcHP,
 	calcMP,
+	calcDef,
+	calcMDef,
 	calcInit,
 } from "../src/core/sp";
 import { sanitizeName, resolveSavePath } from "../src/core/filename";
@@ -28,6 +30,36 @@ import { sanitizeName, resolveSavePath } from "../src/core/filename";
 const MARKER = "generator: fultimator";
 const TEMPLATE = readFileSync(resolve(__dirname, "fixtures/template.md"), "utf-8");
 const template = parseTemplate(TEMPLATE);
+
+describe("designer dropdown vocabularies", () => {
+	it("offers ranks capped at Champion(5) (R1 scope)", () => {
+		expect(RANKS.map((r) => r.value)).toEqual([
+			"soldier",
+			"elite",
+			"champion1",
+			"champion2",
+			"champion3",
+			"champion4",
+			"champion5",
+		]);
+		// champion6 / companion / groupvehicle are intentionally not exposed.
+		expect(RANKS.some((r) => (r.value as string) === "champion6")).toBe(false);
+	});
+
+	it("offers the web-app species list", () => {
+		expect(SPECIES).toEqual([
+			"Beast",
+			"Construct",
+			"Demon",
+			"Elemental",
+			"Monster",
+			"Plant",
+			"Undead",
+			"Humanoid",
+			"Variant Humanoid",
+		]);
+	});
+});
 
 /** The plan sample adversary, fully populated (structured subfields set). */
 function sample(): Adversary {
@@ -40,8 +72,10 @@ function sample(): Adversary {
 	n.INS = 4;
 	n.MIG = 6;
 	n.WLP = 5;
-	n.DEF = 4;
-	n.MDEF = 2;
+	n.DEF = 4; // = DEX (3) + extraDef (1)
+	n.MDEF = 2; // = WLP (5) + extraMDef (-3)
+	n.extraDef = 1;
+	n.extraMDef = -3;
 	n.description = "Eine uralte Wächterfigur aus dunklem Stein.";
 	n.traits = "Unbeugsam";
 	n.affinities.earth = "RS";
@@ -245,6 +279,24 @@ describe("sp", () => {
 		expect(calcHP(n)).toBe(140);
 	});
 
+	it("HP: precision 12 adds +7 (20, MIG 6, elite → 140 + 7 = 147)", () => {
+		const n = createAdversary();
+		n.level = 20;
+		n.MIG = 6;
+		n.rank = "elite";
+		n.precision = 12;
+		expect(calcHP(n)).toBe(147);
+	});
+
+	it("HP: precision below 5 does not reduce (20, MIG 6, elite, precision 0 → 140)", () => {
+		const n = createAdversary();
+		n.level = 20;
+		n.MIG = 6;
+		n.rank = "elite";
+		n.precision = 0;
+		expect(calcHP(n)).toBe(140);
+	});
+
 	it("MP: level 10, WLP 4 → 30", () => {
 		const n = createAdversary();
 		n.level = 10;
@@ -258,6 +310,32 @@ describe("sp", () => {
 		n.INS = 4;
 		n.rank = "elite";
 		expect(calcInit(n)).toBe(6);
+	});
+
+	it("DEF: DEX 3 + extraDef 1 → 4", () => {
+		const n = createAdversary();
+		n.DEX = 3;
+		n.extraDef = 1;
+		expect(calcDef(n)).toBe(4);
+	});
+
+	it("DEF: no bonus → plain DEX", () => {
+		const n = createAdversary();
+		n.DEX = 6;
+		expect(calcDef(n)).toBe(6);
+	});
+
+	it("MDEF: WLP 5 + extraMDef -3 → 2", () => {
+		const n = createAdversary();
+		n.WLP = 5;
+		n.extraMDef = -3;
+		expect(calcMDef(n)).toBe(2);
+	});
+
+	it("MDEF: no bonus → plain WLP", () => {
+		const n = createAdversary();
+		n.WLP = 7;
+		expect(calcMDef(n)).toBe(7);
 	});
 });
 

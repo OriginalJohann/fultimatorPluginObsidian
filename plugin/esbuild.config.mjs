@@ -31,6 +31,10 @@ const opts = {
 		...require("builtin-modules"),
 	],
 	loader: { ".png": "dataurl", ".svg": "dataurl" },
+	// Obsidian loads plugins as CommonJS modules and reads the default export
+	// (the Plugin class). Pin the format explicitly so the bundle always emits
+	// `module.exports = <Plugin class>` instead of a bare IIFE.
+	format: "cjs",
 	sourcemap: prod ? false : "inline",
 	treeShaking: true,
 	minify: prod,

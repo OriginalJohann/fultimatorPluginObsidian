@@ -11,7 +11,7 @@ import { createAdversary, cloneAdversary, Adversary } from "../core/model";
 import { parseAdversary } from "../core/parse";
 import { serialize } from "../core/serialize";
 import { parseTemplate } from "../core/template";
-import { calcAvailableSkills } from "../core/sp";
+import { calcAvailableSkills, calcHP, calcMP, calcDef, calcMDef, calcInit } from "../core/sp";
 import { sanitizeName, resolveSavePath } from "../core/filename";
 import { DesignerOps, AdversaryFile } from "../ui/types";
 import Designer from "../ui/designer/Designer.svelte";
@@ -102,6 +102,15 @@ export class DesignerView extends ItemView {
 		};
 
 		const saveAdversary = async (path: string, a: Adversary) => {
+			// Derived values are recomputed on save so the statblock always
+			// reflects the current level/attributes/rank, matching the web
+			// app where HP/MP/DEF/MDEF/initiative are derived rather than
+			// hand-entered.
+			a.HP = calcHP(a);
+			a.MP = calcMP(a);
+			a.DEF = calcDef(a);
+			a.MDEF = calcMDef(a);
+			a.initiative = calcInit(a);
 			// sp_pool is always recomputed on save (plan §14).
 			a.spPool = calcAvailableSkills(a);
 			const tpl = await this.template();

@@ -22,6 +22,7 @@ import {
 	SpellDetail,
 	createAdversary,
 } from "./model";
+import { calcDef, calcMDef } from "./sp";
 
 /** Mirror of fultimator-fork/src/types/Npcs.ts (JSON input schema). */
 export interface TypeNpcAttack {
@@ -193,18 +194,18 @@ export function importNpc(npc: TypeNpc): { adversary: Adversary; report: ImportR
 		}
 	}
 
-	// DEF/MDEF: armor bonus projection (Q9) – structure dropped.
-	adversary.DEF =
-		(npc.armor?.def ?? 0) +
-		(npc.sheild?.def ?? 0) +
-		(npc.extra?.defOverride ? npc.extra?.def ?? 0 : npc.extra?.def ?? 0);
-	adversary.MDEF =
-		(npc.armor?.mdefbonus ?? 0) +
-		(npc.sheild?.mdefbonus ?? 0) +
-		(npc.extra?.mDefOverride ? npc.extra?.mDef ?? 0 : npc.extra?.mDef ?? 0);
+	// DEF/MDEF: derived from DEX/WLP + the SP-perk bonus (plan §7). The web
+	// app's `extra.def`/`extra.mDef` map to `extraDef`/`extraMDef`; armor/
+	// shield structures are dropped in R1.
+	adversary.extraDef = npc.extra?.def ?? 0;
+	adversary.extraMDef = npc.extra?.mDef ?? 0;
+	adversary.DEF = calcDef(adversary);
+	adversary.MDEF = calcMDef(adversary);
 	if (npc.armor || npc.sheild) {
 		report.dropped.push("armor structure", "sheild structure");
-		report.transformed.push("armor/shield → flat DEF/MDEF");
+		report.transformed.push(
+			"armor/shield dropped; DEF/MDEF derived from DEX/WLP + extra bonus",
+		);
 	}
 
 	// Attacks: melee → attacks-m, ranged → attacks-r (plan §8).

@@ -24,7 +24,7 @@
 					type="button"
 					class="fu-affinity-opt fu-aff-{opt}"
 					class:active={values[key] === (opt === "" ? null : opt)}
-					onclick={() => set(key, opt)}
+					on:click={() => set(key, opt)}
 					title={opt === "" ? "none" : opt}>
 					{opt === "" ? "∅" : opt}
 				</button>
